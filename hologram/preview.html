@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<!-- Created by OPS' Broker -->
+<!-- Excalibur Line — non-camera 3D hologram preview.
+     Cross-platform: adapts at runtime — WebGL2 → WebGL1 → CSS-only fallback.
+     Works on phones, tablets, laptops/desktops, Safari/iPhone included. No audio. -->
+<html lang="en">
+<head>
+<link rel="icon" href="data:,">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Excalibur Line — Hologram Preview (No Camera)</title>
+<link rel="stylesheet" href="../vendor/adaptive.css">
+<style>
+  #hud { background: rgba(10,10,20,.72); color: #f5d97e; }
+  #hud b { color: #fff; }
+  #cssFallback { background: #0b1026; color: #f5d97e; }
+  #cssFallback p { color: #fff; }
+</style>
+<script src="../vendor/adaptive.js"></script>
+</head>
+<body>
+<div id="status">checking this device…</div>
+<a id="fallbackLink" href="ar.html">Try camera AR</a>
+<div id="stage"></div>
+
+<!-- Tier C: CSS-only hologram (shown automatically when WebGL is unavailable) -->
+<div id="cssFallback">
+  <span class="float"><span class="spin"><img class="mark" src="assets/excalibur-symbol.png" alt="Excalibur Line gold sword-in-the-stone symbol"></span></span>
+  <h1>Excalibur Line</h1>
+  <p>Fort Valley Georgia</p>
+  <p>Basic hologram mode — this device has no WebGL, so here is the simple version.</p>
+</div>
+
+<div id="hud"><b>Excalibur Line</b> — Fort Valley Georgia<br>
+Preview — drag to look around. <a href="ar.html">Camera AR version</a> puts this over the printed marker.</div>
+
+<template id="sceneTpl">
+<a-scene embedded vr-mode-ui="enabled: false" background="color: #0b1026" renderer="antialias: true">
+  <a-assets>
+    <img id="swordSymbol" src="assets/excalibur-symbol.png" crossorigin="anonymous">
+  </a-assets>
+
+  <a-circle radius="1.15" rotation="-90 0 0" position="0 0.01 0" color="#12325e"
+            material="emissive: #1d4ed8; emissiveIntensity: 0.35; transparent: true; opacity: 0.85"></a-circle>
+  <a-ring radius-inner="1.15" radius-outer="1.3" rotation="-90 0 0" position="0 0.02 0" color="#f5d97e"
+          material="emissive: #f5d97e; emissiveIntensity: 0.6"></a-ring>
+  <a-cone radius-bottom="1.15" radius-top="0.35" height="1.7" position="0 0.9 0" open-ended="true"
+          material="color: #7db4ff; transparent: true; opacity: 0.13; side: double; depthWrite: false"></a-cone>
+
+  <a-image src="#swordSymbol" position="0 1.9 0" width="1.3" height="1.3"
+           material="transparent: true; alphaTest: 0.05; side: double"
+           animation="property: rotation; to: 0 360 0; loop: true; dur: 9000; easing: linear"
+           animation__bob="property: position; from: 0 1.78 0; to: 0 2.02 0; dir: alternate; loop: true; dur: 1600; easing: easeInOutSine">
+  </a-image>
+
+  <a-box width="2.4" height="0.05" depth="0.1" position="0 1.25 0" color="#8a93a5" metalness="0.8" roughness="0.35"></a-box>
+  <a-entity position="0 0.95 0"
+            animation="property: rotation; to: 0 360 0; loop: true; dur: 14000; easing: linear">
+    <a-entity position="0.95 0 0">
+      <a-box width="0.68" height="0.18" depth="0.22" color="#d9dee6" metalness="0.7" roughness="0.3"></a-box>
+      <a-box width="0.66" height="0.08" depth="0.23" position="0 0.05 0" color="#1d4ed8"></a-box>
+      <a-cone radius="0.11" height="0.24" rotation="0 0 -90" position="0.46 0 0" color="#f5d97e" metalness="0.8" roughness="0.25"></a-cone>
+      <a-box width="0.55" height="0.03" depth="0.18" position="0 -0.13 0" color="#f5d97e"
+             material="emissive: #f5d97e; emissiveIntensity: 0.7"></a-box>
+    </a-entity>
+  </a-entity>
+
+  <a-entity class="holo-text" data-text="Excalibur Line" data-color="#f5d97e" data-w="2.7" data-h="0.38" position="0 0.38 1.32"></a-entity>
+  <a-entity class="holo-text" data-text="Fort Valley Georgia" data-color="#ffffff" data-w="2.4" data-h="0.34" position="0 0.05 1.32"></a-entity>
+
+  <a-entity camera position="0 1.5 4.2" look-controls="enabled: true" wasd-controls="enabled: false"></a-entity>
+</a-scene>
+</template>
+
+<script>window.__sceneReady = false; HOLO_START('preview');</script>
+</body>
+</html>

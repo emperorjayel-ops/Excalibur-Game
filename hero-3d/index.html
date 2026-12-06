@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Excalibur Line — Hero 3D · Fort Valley, Georgia</title>
+<style>
+  html, body { margin:0; padding:0; height:100%; overflow:hidden; background:#05080f;
+    font-family:"Segoe UI", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif; }
+  #app { position:fixed; inset:0; }
+  canvas { display:block; }
+
+  /* Station speaker announcement — text only, no audio, no horn */
+  #announce {
+    position:fixed; top:14px; left:50%; transform:translateX(-50%);
+    max-width:min(92vw, 760px); text-align:center; pointer-events:none;
+    background:rgba(4,10,20,.72); border:1px solid rgba(120,200,255,.45);
+    border-radius:12px; padding:10px 22px 12px; opacity:0; z-index:5;
+    box-shadow:0 0 24px rgba(40,140,255,.25);
+  }
+  #announce .spk { color:#7fd0ff; font-size:11px; letter-spacing:.35em; text-transform:uppercase; }
+  #announce .msg { color:#f2f7ff; font-size:clamp(16px, 2.6vw, 24px); font-weight:600; margin-top:3px; }
+
+  #hud {
+    position:fixed; left:14px; bottom:12px; z-index:5; color:#cfe6ff; pointer-events:none;
+    text-shadow:0 1px 6px #000;
+  }
+  #hud .title { font-size:clamp(15px,2.4vw,20px); font-weight:700; letter-spacing:.06em; color:#fff; }
+  #hud .title span { color:#ffd977; }
+  #hud .sub { font-size:12px; opacity:.85; margin-top:2px; }
+  #hud .credit { font-size:11px; opacity:.65; margin-top:6px; letter-spacing:.08em; }
+
+  #quality {
+    position:fixed; right:14px; bottom:12px; z-index:6; display:flex; gap:8px; align-items:center;
+  }
+  #quality button {
+    background:rgba(8,18,32,.8); color:#bfe0ff; border:1px solid rgba(120,200,255,.4);
+    border-radius:8px; padding:6px 12px; font-size:12px; cursor:pointer;
+  }
+  #quality button:hover { background:rgba(20,44,74,.9); }
+  #qstat { color:#8fb8dd; font-size:11px; text-shadow:0 1px 4px #000; }
+
+  #fallback {
+    position:fixed; inset:0; display:none; z-index:20; background:#070d18; color:#dbeafe;
+    align-items:center; justify-content:center; text-align:center; padding:24px;
+  }
+  /* narrow phones: stack HUD / quality above the centred VR button so nothing collides */
+  @media (max-width: 560px) {
+    #hud { bottom: 124px; left: 10px; }
+    #quality { bottom: 76px; right: 10px; }
+    #announce { top: 8px; padding: 8px 14px 9px; }
+  }
+  /* short landscape phones: lift the HUD clear of the centred VR button */
+  @media (max-height: 500px) {
+    #hud { bottom: 62px; }
+  }
+
+  #fallback .box { max-width:520px; border:1px solid rgba(120,200,255,.35); border-radius:14px; padding:28px; }
+  #fallback h1 { font-size:20px; margin:0 0 10px; color:#ffd977; }
+  #fallback p { font-size:14px; line-height:1.55; opacity:.9; }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "../vendor/three/build/three.module.js",
+    "three/addons/": "../vendor/three/examples/jsm/"
+  }
+}
+</script>
+<script src="../vendor/gsap/dist/gsap.min.js"></script>
+</head>
+<body>
+<div id="app"></div>
+
+<div id="announce">
+  <div class="spk">&#128266; Station Announcement</div>
+  <div class="msg" id="announceMsg"></div>
+</div>
+
+<div id="hud">
+  <div class="title">EXCALIBUR <span>LINE</span></div>
+  <div class="sub">Top Tier &middot; Fort Valley, Georgia &middot; drag to look around</div>
+  <div class="credit">Created by OPS' Broker</div>
+</div>
+
+<div id="quality">
+  <span id="qstat"></span>
+  <button id="btnQuality" type="button">Quality: Auto</button>
+</div>
+
+<div id="fallback">
+  <div class="box">
+    <h1>Excalibur Line</h1>
+    <p>This 3D showcase needs WebGL, which your browser or device has switched off.
+       The full Excalibur Line experience still works on this device &mdash; this
+       cinematic view is the only part that needs WebGL enabled.</p>
+    <p>Created by OPS' Broker</p>
+  </div>
+</div>
+
+<script type="module" src="./scene.js"></script>
+</body>
+</html>

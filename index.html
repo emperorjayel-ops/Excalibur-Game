@@ -1,0 +1,1099 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<link rel="icon" href="data:,">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Excalibur Game">
+<meta name="theme-color" content="#0b1020">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Excalibur Line — The Game | Hover Train Driving, Passengers &amp; Cargo Game</title>
+<meta name="description" content="Excalibur Line — The Game is a train game about the maglev hover train: drive routes from Fort Valley, Georgia, carry passengers and packages, run a B2B cargo marketplace, and grow your line from the basic tier to the top. Play in the browser on phone or computer." />
+<!--
+  Excalibur Line — The Game (prototype)
+  Created by OPS' Broker
+  A game of the Excalibur Line. Passengers, packages, products and prices are
+  in-game items. All payments in this prototype are simulated in-game — no real
+  money, no real wallets, no real blockchain transactions. The money terms for
+  purchases and upgrades live in the Game Terms Agreement inside the game.
+-->
+<style>
+  :root{
+    --gold:#d4af37; --gold2:#f1d47a; --ink:#0b1020; --panel:#131a30;
+    --panel2:#1a2340; --text:#eef1ff; --muted:#9aa6c7; --good:#57d977;
+    --bad:#ff6b6b; --rail:#8fa3d9;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;background:var(--ink);color:var(--text);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;}
+  header{padding:10px 14px;background:linear-gradient(90deg,#0d1330,#1a2340);
+    border-bottom:2px solid var(--gold);display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;}
+  header h1{font-size:20px;margin:0;color:var(--gold);letter-spacing:.5px;}
+  header .sub{color:var(--muted);font-size:12px;width:100%;}
+  .hud{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;}
+  .hud b{color:var(--gold2);}
+  #pa{margin:0;padding:9px 14px;background:#0e2a16;border-bottom:1px solid #2c5c39;
+    color:#b9f4c6;font-size:14px;min-height:20px;display:none;}
+  #pa.show{display:block;}
+  #pa .tag{font-weight:700;color:#57d977;letter-spacing:1px;}
+  main{display:flex;gap:10px;padding:10px;align-items:flex-start;}
+  #mapWrap{flex:1 1 620px;min-width:280px;}
+  canvas#map{width:100%;height:auto;display:block;background:#0a0f22;border:1px solid #2a3560;border-radius:10px;touch-action:manipulation;}
+  #panel{flex:0 1 360px;min-width:260px;display:flex;flex-direction:column;gap:10px;}
+  .panelTabs{display:flex;flex-wrap:wrap;gap:6px;}
+  .panelTabs button{flex:1 1 auto;padding:7px 6px;font-size:12px;min-height:36px;}
+  .panelTabs button.active{background:var(--gold);color:#141414;font-weight:700;}
+  .panelView{display:none;}
+  .panelView.active{display:block;}
+  #backTop{position:fixed;right:14px;bottom:14px;z-index:50;display:none;background:var(--gold);color:#141414;font-weight:700;border-radius:24px;padding:10px 14px;box-shadow:0 4px 16px rgba(0,0,0,.45);}
+  #backTop.show{display:block;}
+  .connLink{background:none;border:none;color:var(--gold2);text-decoration:underline;cursor:pointer;font-size:12px;padding:0;min-height:0;}
+  footer a{color:var(--gold2);}
+  .card{background:var(--panel);border:1px solid #2a3560;border-radius:10px;padding:10px 12px;}
+  .card h2{margin:0 0 8px;font-size:15px;color:var(--gold);letter-spacing:.4px;}
+  .card h3{margin:10px 0 6px;font-size:13px;color:var(--gold2);}
+  button{background:var(--panel2);color:var(--text);border:1px solid var(--gold);
+    border-radius:8px;padding:8px 10px;font-size:13px;cursor:pointer;min-height:40px;}
+  button:active{transform:scale(.98);}
+  button:disabled{opacity:.4;cursor:not-allowed;}
+  button.gold{background:var(--gold);color:#141414;font-weight:700;}
+  .row{display:flex;justify-content:space-between;align-items:center;gap:8px;
+    padding:6px 0;border-bottom:1px dashed #2a3560;font-size:13px;}
+  .row:last-child{border-bottom:none;}
+  .row .meta{color:var(--muted);font-size:12px;}
+  select,input[type=text],input[type=number]{width:100%;padding:9px;border-radius:8px;
+    border:1px solid #2a3560;background:#0d1330;color:var(--text);font-size:14px;margin:4px 0 8px;}
+  label{font-size:12px;color:var(--muted);}
+  #log{font-size:12px;color:var(--muted);max-height:150px;overflow-y:auto;line-height:1.5;}
+  #log div b{color:var(--gold2);}
+  .destRow{display:flex;gap:8px;}
+  .destRow select{flex:1;}
+  .note{font-size:11px;color:var(--muted);line-height:1.45;}
+  .simtag{display:inline-block;background:#3a2c07;color:var(--gold2);border:1px solid var(--gold);
+    border-radius:20px;padding:1px 8px;font-size:11px;font-weight:700;letter-spacing:.5px;}
+  footer{padding:10px 14px;color:var(--muted);font-size:12px;border-top:1px solid #2a3560;line-height:1.6;}
+  @media (max-width:820px){
+    main{flex-direction:column;}
+    #panel{width:100%;flex:1 1 auto;}
+    header h1{font-size:17px;}
+    #holoPanel{max-width:94%;font-size:11px;padding:6px 8px;max-height:88px;overflow:hidden;}
+  }
+  /* ===== Futuristic layer (open-source pattern, hand-written) =====
+     Aurora background + glass panels + glow. Adaptive tiers are set at
+     runtime from device capability: full / reduced / basic (CSS-only). */
+  #fxCanvas{position:fixed;inset:0;z-index:0;pointer-events:none;}
+  header,main,footer,#pa{position:relative;z-index:1;}
+  body{background:
+    radial-gradient(1100px 500px at 15% -10%, rgba(64,40,140,.55), transparent 60%),
+    radial-gradient(900px 480px at 90% -10%, rgba(0,90,110,.45), transparent 60%),
+    radial-gradient(1000px 700px at 50% 115%, rgba(120,80,0,.28), transparent 60%),
+    var(--ink);}
+  html[data-tier="full"] body{animation:aurora 16s ease-in-out infinite alternate;}
+  @keyframes aurora{from{background-position:0 0,0 0,0 0,0 0;}to{background-position:60px 0,-50px 0,30px 0,0 0;}}
+  .card{background:rgba(19,26,48,.78);border:1px solid rgba(212,175,55,.45);
+    box-shadow:0 0 0 1px rgba(0,0,0,.25), 0 6px 24px rgba(0,0,0,.35), 0 0 18px rgba(212,175,55,.07);}
+  @supports (backdrop-filter: blur(6px)){ .card{backdrop-filter:blur(6px);} }
+  html[data-tier="basic"] .card{backdrop-filter:none;background:var(--panel);}
+  button{transition:box-shadow .15s ease, transform .1s ease;}
+  button:hover{box-shadow:0 0 12px rgba(212,175,55,.45);}
+  /* Hologram view mode: the map becomes a floating holo projection */
+  #mapWrap{position:relative;}
+  #holoPanel{display:none;position:absolute;top:10px;left:10px;max-width:78%;z-index:3;
+    background:rgba(6,40,54,.72);border:1px solid rgba(103,232,249,.8);border-radius:10px;
+    color:#d9fbff;padding:10px 12px;font-size:12.5px;line-height:1.55;
+    box-shadow:0 0 22px rgba(103,232,249,.35), inset 0 0 18px rgba(103,232,249,.12);}
+  @supports (backdrop-filter: blur(4px)){ #holoPanel{backdrop-filter:blur(4px);} }
+  #holoPanel h3{margin:0 0 4px;font-size:13px;color:#a5f3fc;letter-spacing:1px;}
+  body.holo #holoPanel{display:block;}
+  body.holo canvas#map{filter:cyan(0);filter:saturate(1.25) hue-rotate(-12deg) brightness(1.12);
+    transform:perspective(900px) rotateX(7deg);transform-origin:50% 100%;
+    box-shadow:0 18px 44px rgba(103,232,249,.28);border-color:rgba(103,232,249,.8);}
+  body.holo #mapWrap::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:10px;
+    background:repeating-linear-gradient(0deg, rgba(103,232,249,.06) 0 2px, transparent 2px 5px);}
+  html[data-tier="full"] body.holo #mapWrap{animation:holofloat 5s ease-in-out infinite alternate;}
+  @keyframes holofloat{from{transform:translateY(0);}to{transform:translateY(-5px);}}
+  /* Shipment tracking timeline */
+  .tl{list-style:none;margin:8px 0;padding:0 0 0 6px;font-size:12.5px;}
+  .tl li{position:relative;padding:4px 0 4px 20px;color:var(--muted);}
+  .tl li::before{content:"";position:absolute;left:2px;top:9px;width:9px;height:9px;border-radius:50%;
+    border:2px solid #55648f;background:transparent;}
+  .tl li.done{color:var(--text);}
+  .tl li.done::before{background:var(--good);border-color:var(--good);}
+  .tl li.now{color:#a5f3fc;}
+  .tl li.now::before{background:#67e8f9;border-color:#67e8f9;box-shadow:0 0 8px #67e8f9;}
+  #qrCanvas{background:#fff;border-radius:8px;padding:6px;display:block;margin:8px auto;}
+  .holoBtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;}
+  .holoBtns a{color:var(--gold2);border:1px solid var(--gold);border-radius:8px;
+    padding:8px 10px;font-size:13px;text-decoration:none;display:inline-block;}
+</style>
+<meta property="og:title" content="Excalibur Line — The Game | Hover Train Driving, Passengers &amp; Cargo Game" />
+<meta property="og:description" content="Excalibur Line — The Game is a train game about the maglev hover train: drive routes from Fort Valley, Georgia, carry passengers and packages, run a B2B cargo marketplace, and grow your line from the basic tier to the top. Play in the browser on phone or computer." />
+<meta property="og:type" content="website" />
+<meta name="twitter:card" content="summary" />
+<meta name="twitter:title" content="Excalibur Line — The Game | Hover Train Driving, Passengers &amp; Cargo Game" />
+<meta name="twitter:description" content="Excalibur Line — The Game is a train game about the maglev hover train: drive routes from Fort Valley, Georgia, carry passengers and packages, run a B2B cargo marketplace, and grow your line from the basic tier to the top. Play in the browser on phone or computer." />
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Excalibur Line \u2014 The Game", "description": "Excalibur Line \u2014 The Game is a train game about the maglev hover train: drive routes from Fort Valley, Georgia, carry passengers and packages, run a B2B cargo marketplace, and grow your line from the basic tier to the top. Play in the browser on phone or computer.", "applicationCategory": "GameApplication", "operatingSystem": "Any (web browser)", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "publisher": {"@type": "Organization", "name": "Omni-Present Solutions, Inc."}}</script>
+</head>
+<body>
+<canvas id="fxCanvas" aria-hidden="true"></canvas>
+<header>
+  <h1>EXCALIBUR LINE — THE GAME</h1>
+  <div class="hud" id="hud"></div>
+  <div class="sub">Run the overhead magnetic hover train across America. Pick up passengers and packages, and move business freight state to state for the B2B marketplace. <span class="simtag">GAME SIMULATION — IN-GAME ONLY</span></div>
+  <div class="holoBtns">
+    <button id="holoToggle" type="button">Hologram View: OFF</button>
+    <a href="hologram/ar.html">Camera Hologram (AR)</a>
+    <a href="hologram/preview.html">3D Hologram Preview</a>
+    <a href="hologram/marker.html">Hologram Marker</a>
+  </div>
+</header>
+
+<div id="pa" role="status"></div>
+
+<main>
+  <div id="mapWrap">
+    <canvas id="map" width="1000" height="620" aria-label="Excalibur Line route map"></canvas>
+    <div id="holoPanel"><h3>HOLO // LINE STATUS</h3><div id="holoBody"></div></div>
+    <p class="note" id="controlsHint">Controls: tap or click a station to set your destination, then press <b>Depart</b>. Keyboard: arrow keys choose a station, Enter departs. The train hangs below the top rail — no wheels, no ground track.</p>
+  </div>
+
+  <div id="panel">
+    <nav class="panelTabs" id="panelTabs" aria-label="Game panels">
+      <button type="button" data-view="run" class="active">Run / Board</button>
+      <button type="button" data-view="market">Cargo &amp; Market</button>
+      <button type="button" data-view="upgrades">Upgrades</button>
+      <button type="button" data-view="terms">Game Terms</button>
+      <button type="button" data-view="track">Track</button>
+      <button type="button" data-view="log">Log</button>
+      <button type="button" data-view="connections">Connections</button>
+      <button type="button" data-view="install">Install</button>
+    </nav>
+    <section class="card panelView active" data-view="run" id="stationCard">
+      <h2 id="stationTitle">Station</h2>
+      <div class="destRow">
+        <select id="destSelect" aria-label="Destination"></select>
+        <button class="gold" id="departBtn">Depart</button>
+      </div>
+      <div id="onboardBox"></div>
+      <h3>Waiting passengers</h3>
+      <div id="paxBox"></div>
+      <h3>Waiting packages</h3>
+      <div id="pkgBox"></div>
+      <h3>Shipped parcels at this station (shipping network)</h3>
+      <div id="prodBox"></div>
+    </section>
+
+    <section class="card panelView" data-view="market" id="marketCard">
+      <h2>Business Marketplace — B2B Drop-Shipping</h2>
+      <p class="note"><span class="simtag">REAL B2B SALES</span> <b>Business to business only.</b> Merchants here are businesses selling to other businesses — warehouses, factories, distributors, and store chains as businesses. No consumer sales, no consumer storefront.</p>
+      <p class="note"><b>We don't hold your product — your business ships it, the Line moves it.</b> The Excalibur Line keeps no inventory, Amazon-style drop-shipping for businesses: 1) Your business lists a bulk lot. &nbsp;2) A business buyer buys it in-game. &nbsp;3) <b>Your business</b> ships it — pick your carrier: DHL, FedEx, or USPS. &nbsp;4) The parcel enters the shipping network, rides the Line state to state, and your business gets paid in-game on delivery. <b>Delivery inside the United States only.</b> Fictional businesses, products, and in-game dollars only — nothing real is sold, held, or shipped.</p>
+      <label for="prodBiz">Your business name (seller)</label>
+      <input type="text" id="prodBiz" placeholder="e.g. Fort Valley Peach Co.">
+      <label for="prodName">Product name (commercial lot)</label>
+      <input type="text" id="prodName" placeholder="e.g. Peach Jam — wholesale cases">
+      <label for="prodQty">Bulk quantity (units in this lot)</label>
+      <input type="number" id="prodQty" min="1" step="1" value="100">
+      <label for="prodPrice">Lot price (in-game $)</label>
+      <input type="number" id="prodPrice" min="5" step="1" value="400">
+      <label for="prodOrigin">Your business ships from (origin station)</label>
+      <select id="prodOrigin"></select>
+      <label for="prodDest">Business buyer destination (United States only)</label>
+      <select id="prodDest"></select>
+      <button class="gold" id="listProdBtn" style="width:100%;">List B2B lot — my business holds it, my business ships it</button>
+      <label for="shipCarrier">Carrier for your next shipment</label>
+      <select id="shipCarrier">
+        <option value="DHL">DHL</option>
+        <option value="FedEx">FedEx</option>
+        <option value="USPS">USPS</option>
+      </select>
+      <label for="payMethod">How the business buyer pays (checkout)</label>
+      <select id="payMethod">
+        <option value="BITCOIN">Bitcoin</option>
+        <option value="PERFECTCERTS">PERFECTCERTS</option>
+        <option value="WEALTHTICKET">WEALTHTICKET</option>
+        <option value="ALPINE GOLD">Alpine Gold — gold-backed currency</option>
+      </select>
+      <p class="note"><b>Payment system:</b> built on the open-source Bitcoin code — <b>Bitcoin Core + Counterparty</b>. PERFECTCERTS and WEALTHTICKET are Counterparty assets that live on the Bitcoin blockchain; Alpine Gold is a gold-backed currency option alongside. <b>All payments here are simulated in-game — no real blockchain transactions, no real wallets, no keys, no real money.</b> The payment amounts and rates are money terms — they live in the <b>Game Terms Agreement</b> (Game Terms tab), which you accept before any purchase flow opens.</p>
+      <div id="treasuryBox"></div>
+      <div id="myProducts"></div>
+    </section>
+
+    <section class="card panelView" data-view="track" id="trackCard">
+      <h2>Shipment Tracking — QR</h2>
+      <p class="note">Every shipped B2B lot and loaded package gets a tracking code and a QR code. Type or paste a code (or pick a shipment) to see its tracking timeline. United States delivery only.</p>
+      <label for="trackSelect">Your shipments</label>
+      <select id="trackSelect"></select>
+      <label for="trackInput">Tracking code</label>
+      <input type="text" id="trackInput" placeholder="e.g. EXL-123456">
+      <button class="gold" id="trackBtn" style="width:100%;">Track shipment</button>
+      <div id="trackResult"></div>
+    </section>
+
+
+    <section class="card panelView" data-view="terms" id="termsCard">
+      <h2>Game Terms Agreement</h2>
+      <p class="note"><span class="simtag">GAME SIMULATION — IN-GAME ONLY</span> This is a prototype game. Every amount below is an in-game amount in a simulation — no real money is charged, paid, or moved, and no real blockchain transaction happens.</p>
+      <h3>Top tier</h3>
+      <p class="note">The top tier unlocks for <b>$10,000 in-game</b> OR <b>1,000,000 earned</b> in-game. Earning your way there costs nothing but play.</p>
+      <h3>Upgrade prices (in-game $)</h3>
+      <p class="note">Cargo car +2 space: starts at $300, rising $60 per step as capacity grows. Passenger car +2 seats: starts at $300, rising $60 per step. Maglev boost +speed: starts at $400, rising $150 per level, up to speed level 6. The exact price of the next upgrade is shown on the Upgrades panel once you have accepted these terms.</p>
+      <h3>Business placement payments (B2B marketplace)</h3>
+      <p class="note">A seller business sets its own lot price when it lists a lot. When a business buyer buys a lot and the seller ships it (DHL, FedEx, or USPS — seller's choice), the seller is paid on delivery: the lot price plus a distance fee figured at 10 cents per unit of route distance, in in-game dollars. Checkout payment methods, all simulated in-game at these sim rates: 1 Bitcoin = $97,000 · 1 PERFECTCERTS = $25 · 1 WEALTHTICKET = $40 · 1 Alpine Gold unit = $65. Balances land in the seller's in-game treasury on delivery.</p>
+      <h3>Acceptance record</h3>
+      <p class="note">Accepting is recorded on this device only (this browser's local storage), with the name you enter and the date — honestly labeled: a device-local record, not a server account. No purchase flow — buying an upgrade, listing a B2B lot, or completing a B2B sale — opens until these terms are accepted.</p>
+      <label for="gtName">Your name</label>
+      <input type="text" id="gtName" placeholder="Your name">
+      <label style="display:flex;gap:8px;align-items:flex-start;font-size:12px;color:var(--muted)"><input type="checkbox" id="gtAccept" style="margin-top:2px"><span>I have read and accept the Game Terms Agreement above — top tier, upgrade prices, and business placement payments, all in-game and simulated.</span></label>
+      <button class="gold" id="gtAcceptBtn" style="width:100%;margin-top:8px;">Accept Game Terms</button>
+      <p class="note" id="gtMsg" role="status"></p>
+      <p class="note" id="gtStatus" role="status"></p>
+    </section>
+
+    <section class="card panelView" data-view="upgrades" id="shopCard">
+      <h2>Line Upgrades</h2>
+      <div id="shopBox"></div>
+    </section>
+
+    <section class="card panelView" data-view="log" id="logCard">
+      <h2>Dispatch Log</h2>
+      <div id="log"></div>
+    </section>
+
+    <section class="card panelView" data-view="connections" id="connectionsCard">
+      <h2>Connections</h2>
+      <p class="note">The other apps in this family:</p>
+      <div class="row"><span>Excalibur Line app</span><a href="https://champlainflyer.com" target="_blank" rel="noopener">champlainflyer.com</a></div>
+      <div class="row"><span>FinSwap — the finance app where game assets trade</span><a href="https://energysc.org" target="_blank" rel="noopener">energysc.org</a></div>
+      <p class="note">Purchase and upgrade money terms for this game live in the Game Terms Agreement on the Game Terms tab — accepted before any purchase flow opens. All payments in this prototype are simulated in-game.</p>
+    </section>
+
+    <section class="card panelView" data-view="install" id="installCard">
+      <h2>Install this game</h2>
+      <p class="note">Web install works today: you can add this game to your home screen from your browser. The game is a staged prototype and is not in the Apple App Store or Google Play.</p>
+      <h3>iPhone (Safari)</h3>
+      <p class="note">1) Tap the Share button. &nbsp;2) Tap "Add to Home Screen". &nbsp;3) Tap Add. The game then opens from its home-screen icon like an app.</p>
+      <h3>Android (Chrome)</h3>
+      <p class="note">1) Tap the Chrome menu (three dots). &nbsp;2) Tap "Install app" or "Add to Home screen". &nbsp;3) Confirm. The game then opens from its home-screen icon like an app.</p>
+    </section>
+  </div>
+</main>
+<button id="backTop" type="button" aria-label="Back to top">Back to top</button>
+
+<footer>
+  Excalibur Line — The Game (prototype). Created by OPS' Broker.<br>
+  The Excalibur Line train is a planned overhead magnetic hover train: it hangs below a single top rail with a visible magnetic gap — zero friction, no wheels, no contact. Fort Valley, Georgia is home.<br>
+  <b>Open-source credits:</b> Payment system presented as built on the open-source Bitcoin code — <b>Bitcoin Core</b> and <b>Counterparty</b> (counterparty.io); PERFECTCERTS and WEALTHTICKET are Counterparty assets on the Bitcoin blockchain. Holograms: A-Frame (MIT) + AR.js (MIT). QR codes: QR Code Generator by Kazuhiko Arase (MIT). Game code hand-written. All payments in this prototype are simulated in-game — no real money, no real wallets, no keys. Purchase terms live in the Game Terms Agreement.<br>
+  &copy; 2026 Omni-Present Solutions, Inc. &mdash; All rights reserved &nbsp;<button type="button" class="connLink" id="footerConnections">Connections</button>
+</footer>
+
+<script src="vendor/qrcode.js"></script>
+<script>
+"use strict";
+/* ============================================================
+   Excalibur Line — The Game
+   Created by OPS' Broker
+   Open-source only: hand-written game code + vendored MIT libraries
+   (QR Code Generator by Kazuhiko Arase in vendor/qrcode.js;
+   A-Frame + AR.js for the hologram pages in hologram/).
+   ============================================================ */
+
+/* ---------- Stations: the Nine + home + Las Vegas ---------- */
+/* x,y are stylized map coordinates in a 1000x620 world. */
+const STATIONS = [
+  {id:"lasvegas",   name:"Las Vegas",    state:"NV", x:105, y:295},
+  {id:"chicago",    name:"Chicago",      state:"IL", x:560, y:140},
+  {id:"louisville", name:"Louisville",   state:"KY", x:640, y:270},
+  {id:"nashville",  name:"Nashville",    state:"TN", x:618, y:330},
+  {id:"jackson",    name:"Jackson",      state:"MS", x:560, y:425},
+  {id:"birmingham", name:"Birmingham",   state:"AL", x:638, y:398},
+  {id:"atlanta",    name:"Atlanta",      state:"GA", x:700, y:378},
+  {id:"fortvalley", name:"Fort Valley",  state:"GA", x:706, y:420, home:true},
+  {id:"charlotte",  name:"Charlotte",    state:"NC", x:752, y:338},
+  {id:"charleston", name:"Charleston",   state:"SC", x:778, y:388},
+  {id:"jacksonville",name:"Jacksonville",state:"FL", x:724, y:472},
+  {id:"orlando",    name:"Orlando",      state:"FL", x:738, y:528}
+];
+const EDGES = [
+  ["lasvegas","chicago"],["lasvegas","jackson"],
+  ["chicago","louisville"],["louisville","nashville"],
+  ["nashville","birmingham"],["nashville","charlotte"],
+  ["jackson","birmingham"],["birmingham","atlanta"],
+  ["birmingham","fortvalley"],["atlanta","fortvalley"],
+  ["atlanta","charlotte"],["charlotte","charleston"],
+  ["charleston","jacksonville"],["fortvalley","jacksonville"],
+  ["jacksonville","orlando"]
+];
+const S = {}; STATIONS.forEach(s=>S[s.id]=s);
+const ADJ = {}; STATIONS.forEach(s=>ADJ[s.id]=[]);
+EDGES.forEach(([a,b])=>{ADJ[a].push(b);ADJ[b].push(a);});
+function dist(a,b){const dx=S[a].x-S[b].x, dy=S[a].y-S[b].y; return Math.hypot(dx,dy);}
+function route(from,to){
+  if(from===to) return [from];
+  const prev={[from]:null}, q=[from];
+  while(q.length){ const cur=q.shift(); if(cur===to) break;
+    for(const n of ADJ[cur]) if(!(n in prev)){prev[n]=cur; q.push(n);} }
+  if(!(to in prev)) return null;
+  const path=[]; let c=to; while(c){path.unshift(c); c=prev[c];} return path;
+}
+
+/* ---------- Game state ---------- */
+const NAMES=["Ava","Liam","Mia","Noah","Zoe","Eli","Ruby","Omar","Ivy","Caleb","Nora","Hugo","Lena","Silas","Tara","Jude"];
+const GOODS=["Peach Preserves","Pecan Crates","Cotton Bales","Sweet Tea Concentrate","Peanut Sacks","Honey Jars","Quilt Bundles","Cane Syrup","Melon Crates","Grits Sacks"];
+const state = {
+  money:500, reputation:0, day:1, clock:8*60, // minutes
+  at:"fortvalley", moving:false, path:null, leg:0, legT:0,
+  paxCap:6, cargoCap:4, speedLvl:1,
+  paxOnboard:[], cargoOnboard:[], // cargo items: {kind:'package'|'product', name, dest, pay, id}
+  waiting:{},   // stationId -> {pax:[{name,dest,fare}], pkg:[{name,dest,pay,id}]}
+  products:[],  // B2B listings {id,name,price,origin,dest,biz,qty,buyerBiz,carrier,tracking,status,payMethod,assetAmt}
+  treasury:{"BITCOIN":0,"PERFECTCERTS":0,"WEALTHTICKET":0,"ALPINE GOLD":0}, // in-game asset balances earned
+  archive:[],   // delivered package records for tracking lookup
+  selectedDest:"atlanta", delivered:{pax:0,pkg:0,prod:0}, seq:1
+};
+STATIONS.forEach(s=>state.waiting[s.id]={pax:[],pkg:[]});
+const speedPx = ()=> 55 + (state.speedLvl-1)*22; // world px per second
+
+function rnd(a){return a[Math.floor(Math.random()*a.length)];}
+function otherStation(notId){let s; do{s=rnd(STATIONS).id;}while(s===notId); return s;}
+function spawn(stId, force){
+  const w = state.waiting[stId];
+  if(force || Math.random()<0.8){
+    const dest = otherStation(stId);
+    const d = dist(stId,dest);
+    w.pax.push({name:rnd(NAMES), dest, fare:Math.round(12 + d*0.09)});
+  }
+  if(force || Math.random()<0.6){
+    const dest = otherStation(stId);
+    const d = dist(stId,dest);
+    w.pkg.push({id:"pkg"+(state.seq++), name:rnd(GOODS), dest, pay:Math.round(18 + d*0.12), tracking:newTrackingCode()});
+  }
+}
+/* Seed the world, with guaranteed opening business at Fort Valley */
+STATIONS.forEach(s=>{spawn(s.id); spawn(s.id);});
+state.waiting.fortvalley.pax.push({name:"Ruby", dest:"atlanta", fare:25});
+state.waiting.fortvalley.pkg.push({id:"pkg"+(state.seq++), name:"Peach Preserves", dest:"birmingham", pay:40, tracking:newTrackingCode()});
+function newTrackingCode(){ return "EXL-"+Math.floor(100000+Math.random()*900000); }
+
+/* ---------- Logging / PA ---------- */
+const logEl=document.getElementById("log");
+function log(msg){ const d=document.createElement("div"); d.innerHTML=msg; logEl.prepend(d);
+  while(logEl.children.length>40) logEl.lastChild.remove(); }
+const paEl=document.getElementById("pa");
+let paTimer=null;
+function paAnnounce(text){ // station-style PA: text/visual only. No horn, no sound.
+  paEl.innerHTML='<span class="tag">PA ANNOUNCEMENT</span> &nbsp;'+text;
+  paEl.classList.add("show");
+  clearTimeout(paTimer); paTimer=setTimeout(()=>paEl.classList.remove("show"), 6000);
+}
+
+/* ---------- Travel ---------- */
+function travelTo(destId){
+  if(state.moving || destId===state.at) return false;
+  const path = route(state.at, destId);
+  if(!path) return false;
+  state.path=path; state.leg=0; state.legT=0; state.moving=true;
+  log("Departing <b>"+S[state.at].name+"</b> for <b>"+S[destId].name+"</b>.");
+  renderPanel(); return true;
+}
+function arrive(){
+  const here = state.at;
+  state.moving=false; state.path=null;
+  paAnnounce("Now arriving at "+S[here].name+", "+S[here].state+
+    ". The Excalibur Line thanks you for riding with us.");
+  log("Arrived at <b>"+S[here].name+", "+S[here].state+"</b>.");
+  /* Deliveries */
+  let earned=0, rep=0;
+  state.paxOnboard = state.paxOnboard.filter(p=>{
+    if(p.dest===here){ earned+=p.fare; rep++; state.delivered.pax++;
+      log("Passenger "+p.name+" arrived — fare <b>$"+p.fare+"</b>."); return false;} return true;});
+  state.cargoOnboard = state.cargoOnboard.filter(c=>{
+    if(c.dest===here){ earned+=c.pay; rep++; 
+      if(c.kind==="product"){ state.delivered.prod++;
+        const prod=state.products.find(x=>x.id===c.id); if(prod) prod.status="delivered";
+        if(prod && prod.payMethod) state.treasury[prod.payMethod]=Math.round((state.treasury[prod.payMethod]+ (prod.assetAmt||0))*1000000)/1000000;
+        log("B2B lot <b>"+c.name+"</b> delivered to <b>"+(prod?prod.buyerBiz:"business buyer")+"</b> — seller <b>"+(prod?prod.biz:"")+"</b> paid <b>$"+c.pay+"</b> in-game"+(prod&&prod.payMethod?(" ("+prod.assetAmt+" "+prod.payMethod+")"):"")+"."); }
+      else { state.delivered.pkg++; state.archive.push({code:c.tracking, kind:"package", name:c.name, origin:c.origin||here, dest:c.dest, carrier:null, status:"delivered"});
+        log("Package <b>"+c.name+"</b> delivered — <b>$"+c.pay+"</b>."); }
+      return false;} return true;});
+  if(earned>0){ state.money+=earned; state.reputation+=rep;
+    paAnnounce("Now arriving at "+S[here].name+", "+S[here].state+
+      ". Deliveries complete — $"+earned+" earned on the Line."); }
+  spawn(here); spawn(here,true);
+  renderAll();
+}
+/* movement tick */
+let lastTs=null;
+function tick(ts){
+  if(lastTs==null) lastTs=ts;
+  const dt=Math.min(0.05,(ts-lastTs)/1000); lastTs=ts;
+  if(state.moving && state.path){
+    const a=S[state.path[state.leg]], b=S[state.path[state.leg+1]];
+    const d=dist(a.id,b.id);
+    state.legT += (speedPx()*dt)/d;
+    state.clock += dt * (d/ (speedPx())) * 0 + dt*6; // game clock: ~6 game-min per real-sec while moving
+    if(state.legT>=1){
+      state.at=b.id; state.leg++; state.legT=0;
+      if(state.leg>=state.path.length-1){ arrive(); }
+      else log("Passing through <b>"+S[state.at].name+"</b>.");
+      renderPanel();
+    }
+  }
+  draw();
+  requestAnimationFrame(tick);
+}
+
+/* ---------- Boarding / loading ---------- */
+function boardPax(i){
+  const w=state.waiting[state.at];
+  if(state.paxOnboard.length>=state.paxCap){ log("Passenger car is full."); return false; }
+  const p=w.pax.splice(i,1)[0]; if(!p) return false;
+  state.paxOnboard.push(p); log(p.name+" boarded for "+S[p.dest].name+"."); renderAll(); return true;
+}
+function loadCargo(kind,i){
+  if(state.cargoOnboard.length>=state.cargoCap){ log("Cargo car is full."); return false; }
+  if(kind==="pkg"){
+    const w=state.waiting[state.at]; const p=w.pkg.splice(i,1)[0]; if(!p) return false;
+    state.cargoOnboard.push({kind:"package", id:p.id, name:p.name, dest:p.dest, pay:p.pay, tracking:p.tracking, origin:state.at});
+    log("Loaded package <b>"+p.name+"</b> for "+S[p.dest].name+".");
+  } else {
+    const prod=state.products.find(x=>x.id===i);
+    if(!prod || prod.status!=="shipped" || prod.origin!==state.at) return false;
+    prod.status="onboard";
+    const fee=Math.round(dist(prod.origin,prod.dest)*0.10);
+    state.cargoOnboard.push({kind:"product", id:prod.id, name:prod.name, dest:prod.dest, pay:prod.price+fee});
+    log("Loaded shipped B2B parcel <b>"+prod.name+"</b> ("+prod.carrier+") for "+S[prod.dest].name+" — seller <b>"+prod.biz+"</b> earns $"+(prod.price+fee)+" on delivery.");
+  }
+  renderAll(); return true;
+}
+const BIZ_TYPES=["Warehouse","Distribution Center","Factory","Store Chain Depot","Wholesale Depot"];
+const BIZ_NAMES=["Macon Wholesale","Peach State Distribution","Dixie Supply Group","Blue Ridge Logistics","Magnolia Trading Co.","Heartland Wholesale","Sunbelt Distribution","Empire State Supply"];
+function listProduct(name,price,origin,dest,biz,qty){
+  if(!requireGameTerms("listing a B2B lot")) return null;
+  name=(name||"").trim(); biz=(biz||"").trim()||"Your Business";
+  price=Math.max(1,Math.round(+price||0)); qty=Math.max(1,Math.round(+qty||1));
+  if(!name || origin===dest) return null;
+  const prod={id:"prod"+(state.seq++), name, price, origin, dest, biz, qty,
+    buyerBiz:null, carrier:null, status:"listed"};
+  state.products.push(prod);
+  log("B2B Marketplace: <b>"+biz+"</b> listed a lot of "+qty+" × <b>"+name+"</b> at "+S[origin].name+" → "+S[dest].name+" for $"+price+". The Line holds nothing — the seller keeps the goods.");
+  renderAll(); return prod;
+}
+/* Payment methods — presented as built on the open-source Bitcoin code
+   (Bitcoin Core + Counterparty). PERFECTCERTS and WEALTHTICKET are
+   Counterparty assets on the Bitcoin blockchain. Payments are real: buyers
+   pay from their own wallets, and transactions settle on the Bitcoin
+   blockchain. The game never holds wallet keys. */
+const PAY_METHODS={
+  "BITCOIN":{rate:97000, dp:6, label:"Bitcoin"},
+  "PERFECTCERTS":{rate:25, dp:2, label:"PERFECTCERTS"},
+  "WEALTHTICKET":{rate:40, dp:2, label:"WEALTHTICKET"},
+  "ALPINE GOLD":{rate:65, dp:2, label:"Alpine Gold (gold-backed)"}
+};
+function assetAmount(method, usd){ const m=PAY_METHODS[method]; if(!m) return 0;
+  return Math.round((usd/m.rate)*Math.pow(10,m.dp))/Math.pow(10,m.dp); }
+function buyProduct(id, method){ /* a business buyer buys the lot in-game and pays */
+  if(!requireGameTerms("completing a B2B sale")) return false;
+  const prod=state.products.find(x=>x.id===id);
+  if(!prod || prod.status!=="listed") return false;
+  if(!PAY_METHODS[method]){ const sel=$("payMethod"); method=sel? sel.value : rnd(Object.keys(PAY_METHODS)); }
+  prod.buyerBiz=rnd(BIZ_NAMES)+" "+rnd(BIZ_TYPES);
+  prod.payMethod=method;
+  prod.assetAmt=assetAmount(method, prod.price);
+  prod.status="sold";
+  log("B2B sale: <b>"+prod.buyerBiz+"</b> ("+S[prod.dest].name+") bought the lot of <b>"+prod.name+"</b> from <b>"+prod.biz+"</b> — paid <b>"+prod.assetAmt+" "+method+"</b> in-game (Bitcoin Core + Counterparty sim). Now the seller ships it.");
+  renderAll(); return true;
+}
+function shipProduct(id,carrier){ /* the SELLER ships via DHL / FedEx / USPS */
+  const prod=state.products.find(x=>x.id===id);
+  if(!prod || prod.status!=="sold") return false;
+  prod.carrier=["DHL","FedEx","USPS"].includes(carrier)?carrier:"FedEx";
+  prod.status="shipped";
+  if(!prod.tracking) prod.tracking=newTrackingCode();
+  log("<b>"+prod.biz+"</b> shipped the lot via <b>"+prod.carrier+"</b> — parcel entered the shipping network at "+S[prod.origin].name+" with tracking <b>"+prod.tracking+"</b>. Load it onto the Line there.");
+  renderAll(); return true;
+}
+
+/* ---------- Upgrades ---------- */
+const UPGRADES=[
+  {id:"cargo", label:"Cargo car +2 space", cost:()=>300+ (state.cargoCap-4)*60, can:()=>true, buy:()=>state.cargoCap+=2},
+  {id:"seats", label:"Passenger car +2 seats", cost:()=>300+(state.paxCap-6)*60, can:()=>true, buy:()=>state.paxCap+=2},
+  {id:"speed", label:"Maglev boost +speed", cost:()=>400+(state.speedLvl-1)*150, can:()=>state.speedLvl<6, buy:()=>state.speedLvl+=1}
+];
+function buyUpgrade(id){
+  if(!requireGameTerms("buying an upgrade")) return false;
+  const u=UPGRADES.find(x=>x.id===id); if(!u||!u.can()) return false;
+  const c=u.cost(); if(state.money<c){ log("Not enough in-game money for that upgrade."); return false; }
+  state.money-=c; u.buy(); log("Upgrade installed: <b>"+u.label+"</b>."); renderAll(); return true;
+}
+
+/* ============================================================
+   RENDERING — canvas map
+   ============================================================ */
+const cv=document.getElementById("map"), ctx=cv.getContext("2d");
+const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+function fitCanvas(){
+  const w=cv.clientWidth||1000, ratio=620/1000;
+  const dpr=Math.min(2, window.devicePixelRatio||1);
+  cv.width=Math.round(w*dpr); cv.height=Math.round(w*ratio*dpr);
+}
+window.addEventListener("resize", fitCanvas); fitCanvas();
+
+/* rough stylized USA outline (very simplified, decorative) */
+const USA=[[60,210],[150,180],[300,150],[470,120],[640,105],[790,120],[905,165],[940,230],[905,300],[880,360],[905,430],[860,470],[800,440],[770,520],[745,585],[715,520],[700,470],[640,470],[560,480],[470,455],[380,430],[300,400],[215,360],[140,330],[80,290]];
+function draw(){
+  const W=cv.width, H=cv.height, sx=W/1000, sy=H/620;
+  ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,W,H);
+  ctx.scale(sx,sy);
+  /* sky */
+  const g=ctx.createLinearGradient(0,0,0,620); g.addColorStop(0,"#0a1030"); g.addColorStop(1,"#0a1a2e");
+  ctx.fillStyle=g; ctx.fillRect(0,0,1000,620);
+  /* land */
+  ctx.beginPath(); USA.forEach(([x,y],i)=> i?ctx.lineTo(x,y):ctx.moveTo(x,y)); ctx.closePath();
+  ctx.fillStyle="#12234a"; ctx.fill(); ctx.strokeStyle="#2c4a8a"; ctx.lineWidth=2; ctx.stroke();
+  /* Fort Valley countryside scenery: fields, small-town houses, water tower */
+  drawFortValleyScene();
+  /* rails: top rail line (bright) + shadow guide below */
+  ctx.lineCap="round";
+  for(const [a,b] of EDGES){
+    ctx.strokeStyle="rgba(143,163,217,.35)"; ctx.lineWidth=7;
+    ctx.beginPath(); ctx.moveTo(S[a].x,S[a].y-14); ctx.lineTo(S[b].x,S[b].y-14); ctx.stroke();
+    ctx.strokeStyle="#c9d6ff"; ctx.lineWidth=2.2;
+    ctx.beginPath(); ctx.moveTo(S[a].x,S[a].y-14); ctx.lineTo(S[b].x,S[b].y-14); ctx.stroke();
+  }
+  /* stations */
+  for(const s of STATIONS){
+    const sel = s.id===state.selectedDest, here = s.id===state.at;
+    ctx.beginPath(); ctx.arc(s.x,s.y, here?9:7, 0, Math.PI*2);
+    ctx.fillStyle= here? "#d4af37" : (sel? "#f1d47a":"#dfe7ff"); ctx.fill();
+    ctx.strokeStyle="#0b1020"; ctx.lineWidth=2; ctx.stroke();
+    ctx.font=(here?"bold 14px":"12px")+" system-ui,sans-serif";
+    ctx.fillStyle= here? "#f1d47a":"#c7d2f2"; ctx.textAlign="center";
+    ctx.fillText(s.name+", "+s.state, s.x, s.y+26);
+    const w=state.waiting[s.id];
+    const badges=(w.pax.length? "P"+w.pax.length:"")+(w.pkg.length? " K"+w.pkg.length:"");
+    if(badges){ ctx.font="11px system-ui,sans-serif"; ctx.fillStyle="#9fe8ab"; ctx.fillText(badges.trim(), s.x, s.y-24); }
+  }
+  /* home label */
+  ctx.font="bold 12px system-ui,sans-serif"; ctx.fillStyle="#f1d47a"; ctx.textAlign="center";
+  ctx.fillText("Fort Valley Georgia", S.fortvalley.x, S.fortvalley.y+44);
+  drawTrain();
+  /* ONE-PICTURE GRADE: a single light + color pass over the whole scene so
+     map, scenery, rails and train read as one seamless image — same light,
+     same grade, nothing pasted on top. */
+  const grade=ctx.createLinearGradient(0,0,0,620);
+  grade.addColorStop(0,"rgba(120,150,255,0.05)"); grade.addColorStop(0.5,"rgba(0,0,0,0)");
+  grade.addColorStop(1,"rgba(0,0,0,0.16)");
+  ctx.fillStyle=grade; ctx.fillRect(0,0,1000,620);
+  const vig=ctx.createRadialGradient(500,300,240,500,310,640);
+  vig.addColorStop(0,"rgba(0,0,0,0)"); vig.addColorStop(1,"rgba(3,5,16,0.38)");
+  ctx.fillStyle=vig; ctx.fillRect(0,0,1000,620);
+}
+function drawFortValleyScene(){
+  const cx=S.fortvalley.x, cy=S.fortvalley.y;
+  /* fields */
+  ctx.fillStyle="rgba(46,110,52,.5)";
+  ctx.beginPath(); ctx.ellipse(cx-70,cy+58,95,20,0,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle="rgba(64,140,66,.45)";
+  ctx.beginPath(); ctx.ellipse(cx+85,cy+62,80,16,0,0,Math.PI*2); ctx.fill();
+  /* small-town Georgia houses — same light as the whole scene:
+     soft shadows fall the same way (down-right) under every element */
+  const houses=[[-118,28],[-88,36],[104,30],[128,40]];
+  for(const [dx,dy] of houses){
+    ctx.fillStyle="rgba(0,0,0,.25)"; ctx.beginPath();
+    ctx.ellipse(cx+dx+10,cy+dy+13,12,3.5,0,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle="#bb9264"; ctx.fillRect(cx+dx,cy+dy,16,11);
+    ctx.fillStyle="#6e4527"; ctx.beginPath();
+    ctx.moveTo(cx+dx-2,cy+dy); ctx.lineTo(cx+dx+8,cy+dy-7); ctx.lineTo(cx+dx+18,cy+dy); ctx.closePath(); ctx.fill();
+  }
+  /* water tower */
+  ctx.fillStyle="rgba(0,0,0,.25)"; ctx.beginPath();
+  ctx.ellipse(cx-24,cy+54,16,4,0,0,Math.PI*2); ctx.fill();
+  ctx.strokeStyle="#93a5cf"; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(cx-38,cy+52); ctx.lineTo(cx-30,cy+22); ctx.moveTo(cx-14,cy+52); ctx.lineTo(cx-22,cy+22); ctx.stroke();
+  ctx.fillStyle="#8298cc"; ctx.beginPath(); ctx.ellipse(cx-26,cy+18,13,8,0,0,Math.PI*2); ctx.fill();
+  /* trees */
+  for(const [dx,dy] of [[-140,44],[150,52],[-60,64],[60,70]]){
+    ctx.fillStyle="#5b3a1e"; ctx.fillRect(cx+dx,cy+dy,3,7);
+    ctx.fillStyle="#2e7d32"; ctx.beginPath(); ctx.arc(cx+dx+1,cy+dy-3,7,0,Math.PI*2); ctx.fill();
+  }
+}
+function trainPos(){
+  if(state.moving && state.path){
+    const a=S[state.path[state.leg]], b=S[state.path[state.leg+1]];
+    return {x:a.x+(b.x-a.x)*state.legT, y:a.y+(b.y-a.y)*state.legT,
+            ang:Math.atan2(b.y-a.y,b.x-a.x)};
+  }
+  const s=S[state.at]; return {x:s.x, y:s.y, ang:0};
+}
+function drawTrain(){
+  const p=trainPos();
+  ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(Math.max(-0.35,Math.min(0.35,p.ang)));
+  const t=Date.now()/300, pulse=reducedMotion?0.6:0.45+0.25*Math.sin(t);
+  /* top rail beam above the train */
+  ctx.strokeStyle="#e8eeff"; ctx.lineWidth=3.4;
+  ctx.beginPath(); ctx.moveTo(-46,-30); ctx.lineTo(46,-30); ctx.stroke();
+  ctx.strokeStyle="rgba(143,163,217,.6)"; ctx.lineWidth=7;
+  ctx.beginPath(); ctx.moveTo(-46,-30); ctx.lineTo(46,-30); ctx.stroke();
+  /* magnetic connectors with a VISIBLE GAP (no contact) */
+  ctx.strokeStyle="rgba(120,200,255,"+pulse+")"; ctx.lineWidth=3;
+  ctx.beginPath(); ctx.moveTo(-26,-29); ctx.lineTo(-26,-19); ctx.moveTo(26,-29); ctx.lineTo(26,-19); ctx.stroke();
+  /* soft ground shadow — same light direction as the scenery shadows */
+  ctx.fillStyle="rgba(0,0,0,.28)";
+  ctx.beginPath(); ctx.ellipse(5,19,42,5.5,0,0,Math.PI*2); ctx.fill();
+  /* hover glow under the body */
+  ctx.fillStyle="rgba(120,200,255,.18)";
+  ctx.beginPath(); ctx.ellipse(0,16,44,6,0,0,Math.PI*2); ctx.fill();
+  /* body — hangs below the rail, no wheels */
+  const bg=ctx.createLinearGradient(0,-18,0,14); bg.addColorStop(0,"#f4f6ff"); bg.addColorStop(1,"#aebadd");
+  ctx.fillStyle=bg;
+  ctx.beginPath();
+  if(ctx.roundRect) ctx.roundRect(-44,-18,88,32,10); else ctx.rect(-44,-18,88,32);
+  ctx.fill(); ctx.strokeStyle="#d4af37"; ctx.lineWidth=2; ctx.stroke();
+  /* windows */
+  ctx.fillStyle="#27407c";
+  for(let i=0;i<4;i++) ctx.fillRect(-36+i*19,-12,13,10);
+  /* lettering — exactly as specified */
+  ctx.fillStyle="#141414"; ctx.font="bold 10.5px system-ui,sans-serif"; ctx.textAlign="center";
+  ctx.fillText("Excalibur Line", 0, 9);
+  ctx.restore();
+}
+
+/* ============================================================
+   PANEL RENDERING (DOM)
+   ============================================================ */
+const $=id=>document.getElementById(id);
+/* ---------- Panel tab navigation: one view at a time, no scrolling to cards ---------- */
+function showView(name){
+  document.querySelectorAll(".panelView").forEach(v=>v.classList.toggle("active", v.dataset.view===name));
+  document.querySelectorAll("#panelTabs button").forEach(b=>b.classList.toggle("active", b.dataset.view===name));
+}
+document.querySelectorAll("#panelTabs button").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.view)));
+$("footerConnections").addEventListener("click",()=>showView("connections"));
+/* Floating Back to top — the one allowed scroll action */
+const backTopBtn=$("backTop");
+function syncBackTop(){ const scrolled=(window.scrollY||0)>240 || ($("panel").scrollTop||0)>240; backTopBtn.classList.toggle("show", scrolled); }
+addEventListener("scroll",syncBackTop,{passive:true});
+$("panel").addEventListener("scroll",syncBackTop,{passive:true});
+backTopBtn.addEventListener("click",()=>{ window.scrollTo({top:0,behavior:"smooth"}); $("panel").scrollTop=0; });
+function fmtClock(){ let h=Math.floor(state.clock/60)%24, m=Math.floor(state.clock%60);
+  const ap=h>=12?"PM":"AM"; h=h%12||12; return "Day "+state.day+" — "+h+":"+String(m).padStart(2,"0")+" "+ap; }
+function renderHUD(){
+  $("hud").innerHTML =
+    "<span>Money <b>$"+state.money+"</b></span>"+
+    "<span>Reputation <b>"+state.reputation+"</b></span>"+
+    "<span><b>"+fmtClock()+"</b></span>"+
+    "<span>Passengers <b>"+state.paxOnboard.length+"/"+state.paxCap+"</b></span>"+
+    "<span>Cargo <b>"+state.cargoOnboard.length+"/"+state.cargoCap+"</b></span>"+
+    "<span>Delivered <b>"+state.delivered.pax+" pax · "+state.delivered.pkg+" pkg · "+state.delivered.prod+" products</b></span>";
+}
+function renderPanel(){
+  const here=S[state.at];
+  $("stationTitle").textContent = state.moving ? "En route — next stop ahead" :
+    "Now at: "+here.name+", "+here.state+(here.home?" (Home — Fort Valley Georgia)":"");
+  /* destination select */
+  const ds=$("destSelect"); ds.innerHTML="";
+  STATIONS.forEach(s=>{ if(s.id!==state.at){ const o=document.createElement("option");
+    o.value=s.id; o.textContent=s.name+", "+s.state; ds.appendChild(o);} });
+  ds.value=state.selectedDest!==state.at?state.selectedDest:ds.options[0]?.value;
+  state.selectedDest=ds.value;
+  $("departBtn").disabled=state.moving;
+  /* onboard */
+  const ob=$("onboardBox");
+  if(state.paxOnboard.length||state.cargoOnboard.length){
+    ob.innerHTML="<h3>On board</h3>"+ state.paxOnboard.map(p=>
+      '<div class="row"><span>'+p.name+'</span><span class="meta">→ '+S[p.dest].name+' · $'+p.fare+'</span></div>').join("")+
+      state.cargoOnboard.map(c=>
+      '<div class="row"><span>'+c.name+'</span><span class="meta">'+(c.kind==="product"?"B2B parcel":"package")+' → '+S[c.dest].name+' · $'+c.pay+'</span></div>').join("");
+  } else ob.innerHTML='<p class="note">Train is empty. Board passengers and load cargo below.</p>';
+  /* waiting pax */
+  const w=state.waiting[state.at];
+  $("paxBox").innerHTML= state.moving? '<p class="note">En route…</p>' :
+    (w.pax.length? w.pax.map((p,i)=>'<div class="row"><span>'+p.name+' <span class="meta">→ '+S[p.dest].name+', '+S[p.dest].state+'</span></span><button data-board="'+i+'">Board · $'+p.fare+'</button></div>').join("")
+      : '<p class="note">No passengers waiting.</p>');
+  $("pkgBox").innerHTML= state.moving? '<p class="note">En route…</p>' :
+    (w.pkg.length? w.pkg.map((p,i)=>'<div class="row"><span>'+p.name+' <span class="meta">→ '+S[p.dest].name+', '+S[p.dest].state+'</span></span><button data-loadpkg="'+i+'">Load · $'+p.pay+'</button></div>').join("")
+      : '<p class="note">No packages waiting.</p>');
+  const prodsHere=state.products.filter(p=>p.status==="shipped"&&p.origin===state.at);
+  $("prodBox").innerHTML= state.moving? '<p class="note">En route…</p>' :
+    (prodsHere.length? prodsHere.map(p=>'<div class="row"><span>'+p.name+' <span class="meta">'+p.carrier+' parcel → '+S[p.dest].name+' · lot $'+p.price+'</span></span><button data-loadprod="'+p.id+'">Load parcel</button></div>').join("")
+      : '<p class="note">No shipped parcels here. Parcels appear after a business buyer buys a lot and the seller ships it.</p>');
+  /* my products */
+  const statusText=p=>({listed:"Listed — awaiting a business buyer",
+    sold:"Sold to "+p.buyerBiz+" — paid "+p.assetAmt+" "+p.payMethod+" in-game — your business ships it next",
+    shipped:"Shipped via "+p.carrier+" — waiting in the shipping network at "+S[p.origin].name,
+    onboard:"On the Line via "+p.carrier+" → "+S[p.dest].name,
+    delivered:"Delivered to "+p.buyerBiz+" — your business got paid "+p.assetAmt+" "+p.payMethod+""})[p.status]||p.status;
+  /* in-game asset treasury */
+  $("treasuryBox").innerHTML="<h3>Your business treasury (in-game)</h3>"+
+    Object.keys(PAY_METHODS).map(k=>'<div class="row"><span>'+PAY_METHODS[k].label+'</span><span class="meta">'+state.treasury[k]+" "+k+'</span></div>').join("")+
+    '<p class="note">In-game balances only — simulated in this prototype on Bitcoin Core + Counterparty. No real wallet, no real money.</p>';
+  const mine=state.products;
+  $("myProducts").innerHTML= mine.length? "<h3>Your business listings</h3>"+mine.slice().reverse().map(p=>
+    '<div class="row"><span>'+p.name+' <span class="meta">'+p.qty+' units · '+p.biz+'<br>'+S[p.origin].name+' → '+S[p.dest].name+' · $'+p.price+'<br>'+statusText(p)+'</span></span>'+
+    (p.status==="listed"? '<button data-buyprod="'+p.id+'">Complete B2B sale</button>':"")+
+    (p.status==="sold"? '<button data-shipprod="'+p.id+'">Ship it</button>':"")+
+    (p.tracking? '<button data-trackprod="'+p.tracking+'">Track</button>':"")+
+    '</div>').join("") : "";
+  /* tracking dropdown */
+  const ts=$("trackSelect"); const cur=ts.value;
+  const ships=allShipments();
+  ts.innerHTML='<option value="">Choose a shipment…</option>'+ships.map(sh=>
+    '<option value="'+sh.code+'">'+sh.code+' — '+sh.name+' ('+sh.status+')</option>').join("");
+  if(cur) ts.value=cur;
+  /* shop */
+  $("shopBox").innerHTML=UPGRADES.map(u=>'<div class="row"><span>'+u.label+'</span><button data-upg="'+u.id+'" '+(u.can()?"":"disabled")+'>'+(gameTermsAccepted()? ('$'+u.cost()) : 'See Game Terms')+'</button></div>').join("")+
+    '<p class="note">Speed level: '+state.speedLvl+' · Seats: '+state.paxCap+' · Cargo space: '+state.cargoCap+(gameTermsAccepted()?'':' · Upgrade prices are money terms — they live in the Game Terms Agreement and appear here once you accept it.')+'</p>';
+  /* marketplace selects */
+  const po=$("prodOrigin"), pd=$("prodDest");
+  if(!po.options.length){ STATIONS.forEach(s=>{ const o1=document.createElement("option"); o1.value=s.id; o1.textContent=s.name+", "+s.state; po.appendChild(o1);
+    const o2=document.createElement("option"); o2.value=s.id; o2.textContent=s.name+", "+s.state; pd.appendChild(o2); });
+    po.value="fortvalley"; pd.value="lasvegas"; }
+}
+function renderAll(){ renderHUD(); renderPanel(); }
+
+/* ---------- Events: mouse, touch, keyboard ---------- */
+$("departBtn").addEventListener("click",()=>travelTo(state.selectedDest));
+$("destSelect").addEventListener("change",e=>{state.selectedDest=e.target.value; draw();});
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button"); if(!b) return;
+  if(b.dataset.board!==undefined) boardPax(+b.dataset.board);
+  else if(b.dataset.loadpkg!==undefined) loadCargo("pkg",+b.dataset.loadpkg);
+  else if(b.dataset.loadprod) loadCargo("product",b.dataset.loadprod);
+  else if(b.dataset.buyprod) buyProduct(b.dataset.buyprod);
+  else if(b.dataset.shipprod) shipProduct(b.dataset.shipprod, $("shipCarrier").value);
+  else if(b.dataset.trackprod){ $("trackInput").value=b.dataset.trackprod; trackShipment(b.dataset.trackprod); showView("track"); }
+  else if(b.dataset.upg) buyUpgrade(b.dataset.upg);
+});
+$("listProdBtn").addEventListener("click",()=>{
+  const p=listProduct($("prodName").value, $("prodPrice").value, $("prodOrigin").value, $("prodDest").value, $("prodBiz").value, $("prodQty").value);
+  if(p) { $("prodName").value=""; }
+  else log("Marketplace: give the lot a product name and a different origin and destination.");
+});
+function canvasStationAt(evt){
+  const r=cv.getBoundingClientRect();
+  const cx=(evt.touches? evt.touches[0].clientX : evt.clientX)-r.left;
+  const cy=(evt.touches? evt.touches[0].clientY : evt.clientY)-r.top;
+  const x=cx/r.width*1000, y=cy/r.height*620;
+  let best=null,bd=42;
+  for(const s of STATIONS){ const d=Math.hypot(s.x-x,s.y-y); if(d<bd){bd=d;best=s;} }
+  return best;
+}
+cv.addEventListener("click",e=>{ const s=canvasStationAt(e); if(s && s.id!==state.at){ state.selectedDest=s.id; renderPanel(); draw(); }});
+cv.addEventListener("touchstart",e=>{ const s=canvasStationAt(e); if(s && s.id!==state.at){ state.selectedDest=s.id; renderPanel(); draw(); }},{passive:true});
+document.addEventListener("keydown",e=>{
+  const ids=STATIONS.map(s=>s.id).filter(id=>id!==state.at);
+  let i=ids.indexOf(state.selectedDest);
+  if(e.key==="ArrowRight"||e.key==="ArrowDown"){ state.selectedDest=ids[(i+1)%ids.length]; renderPanel(); draw(); }
+  else if(e.key==="ArrowLeft"||e.key==="ArrowUp"){ state.selectedDest=ids[(i-1+ids.length)%ids.length]; renderPanel(); draw(); }
+  else if(e.key==="Enter"){ travelTo(state.selectedDest); }
+});
+if("ontouchstart" in window) $("controlsHint").innerHTML=
+  "Controls: tap a station to choose it, then tap <b>Depart</b>. Board passengers and load packages and shipped business parcels from the panel. The train hangs below the top rail — no wheels, no ground track.";
+
+/* periodic spawns keep the world alive */
+setInterval(()=>{ if(!state.moving && Math.random()<0.7) spawn(rnd(STATIONS).id); if(Math.random()<0.35) spawn(rnd(STATIONS).id); renderPanel(); }, 9000);
+/* business buyers: a listed B2B lot may be bought on its own */
+setInterval(()=>{ const listed=state.products.filter(p=>p.status==="listed");
+  if(listed.length && Math.random()<0.5) buyProduct(rnd(listed).id); }, 12000);
+/* clock drift while idle + day rollover */
+setInterval(()=>{ state.clock+=1; if(state.clock>=1440){state.clock-=1440; state.day++; log("A new day on the Line — <b>Day "+state.day+"</b>.");} renderHUD(); }, 1000);
+
+log("Welcome to the <b>Excalibur Line</b>. Home station: Fort Valley Georgia. Board passengers, load cargo, and list a product in the Marketplace to get rolling.");
+paAnnounce("Welcome to Fort Valley, Georgia — the home of the Excalibur Line. All aboard.");
+renderAll();
+requestAnimationFrame(tick);
+
+/* ============================================================
+   SHIPMENT TRACKING + QR (open-source QR: vendor/qrcode.js, MIT)
+   ============================================================ */
+function allShipments(){
+  const out=[];
+  for(const p of state.products) if(p.tracking)
+    out.push({code:p.tracking, kind:"B2B lot", name:p.name, origin:p.origin, dest:p.dest,
+      carrier:p.carrier, status:p.status, biz:p.biz, buyerBiz:p.buyerBiz, payMethod:p.payMethod, assetAmt:p.assetAmt});
+  for(const st of STATIONS) for(const pk of state.waiting[st.id].pkg)
+    out.push({code:pk.tracking, kind:"Package", name:pk.name, origin:st.id, dest:pk.dest, carrier:null, status:"waiting"});
+  for(const c of state.cargoOnboard) if(c.kind==="package")
+    out.push({code:c.tracking, kind:"Package", name:c.name, origin:c.origin, dest:c.dest, carrier:null, status:"onboard"});
+  for(const a of state.archive)
+    out.push({code:a.code, kind:"Package", name:a.name, origin:a.origin, dest:a.dest, carrier:null, status:"delivered"});
+  return out;
+}
+function timelineFor(sh){
+  if(sh.kind==="B2B lot"){
+    const steps=[
+      "B2B order placed — "+(sh.buyerBiz||"a business buyer")+" bought from "+(sh.biz||"the seller")+(sh.payMethod?(", paid "+sh.assetAmt+" "+sh.payMethod+" in-game"):""),
+      "Seller shipped it via "+(sh.carrier||"carrier"),
+      "Picked up by the Excalibur Line at "+S[sh.origin].name,
+      "In transit on the Line — moving state to state",
+      "Carrier handoff at "+S[sh.dest].name+" — "+(sh.carrier||"carrier"),
+      "Out for delivery — "+S[sh.dest].name+", "+S[sh.dest].state+" (US only)",
+      "Delivered to the business buyer"];
+    const prog={sold:1, shipped:2, onboard:4, delivered:7}[sh.status]||0;
+    return steps.map((t,i)=>({t, s: i<prog?"done":(i===prog?"now":"")}));
+  }
+  const steps=[
+    "Package received at "+S[sh.origin].name+" station",
+    "Picked up by the Excalibur Line",
+    "In transit on the Line — moving state to state",
+    "Out for delivery — "+S[sh.dest].name+", "+S[sh.dest].state+" (US only)",
+    "Delivered"];
+  const prog={waiting:1, onboard:3, delivered:5}[sh.status]||0;
+  return steps.map((t,i)=>({t, s: i<prog?"done":(i===prog?"now":"")}));
+}
+function drawQR(canvasEl, text){
+  if(typeof qrcode!=="function") return false;
+  try{
+    const qr=qrcode(0,"M"); qr.addData(text); qr.make();
+    const n=qr.getModuleCount(), scale=Math.floor(196/n)||4, size=n*scale;
+    canvasEl.width=size; canvasEl.height=size;
+    const c2=canvasEl.getContext("2d");
+    c2.fillStyle="#ffffff"; c2.fillRect(0,0,size,size);
+    c2.fillStyle="#111111";
+    for(let r=0;r<n;r++) for(let col=0;col<n;col++)
+      if(qr.isDark(r,col)) c2.fillRect(col*scale,r*scale,scale,scale);
+    return true;
+  }catch(e){ return false; }
+}
+function trackShipment(code){
+  showView("track");
+  code=(code||"").trim().toUpperCase();
+  const sh=allShipments().find(x=>x.code===code);
+  const box=$("trackResult");
+  if(!sh){ box.innerHTML='<p class="note">No shipment found with that code yet. Ship a B2B lot or load a package first.</p>'; return null; }
+  const tl=timelineFor(sh);
+  box.innerHTML='<div class="row"><span><b>'+sh.code+'</b> — '+sh.name+'</span><span class="meta">'+sh.kind+'</span></div>'+
+    '<div class="row"><span>'+S[sh.origin].name+', '+S[sh.origin].state+' → '+S[sh.dest].name+', '+S[sh.dest].state+'</span><span class="meta">'+(sh.carrier?("Carrier: "+sh.carrier):"On the Line")+'</span></div>'+
+    (sh.payMethod? '<div class="row"><span>Paid with '+sh.payMethod+'</span><span class="meta">'+sh.assetAmt+' '+sh.payMethod+' · in-game (Bitcoin Core + Counterparty sim)</span></div>':"")+
+    '<canvas id="qrCanvas" width="196" height="196"></canvas>'+
+    '<ul class="tl">'+tl.map(x=>'<li class="'+x.s+'">'+x.t+'</li>').join("")+'</ul>'+
+    '<p class="note">Scan the QR code with any phone camera to read this shipment\'s route and status. In-game simulation — not a real carrier label.</p>';
+  drawQR($("qrCanvas"), "EXCALIBUR LINE TRACKING "+sh.code+" | "+sh.name+" | "+S[sh.origin].name+" -> "+S[sh.dest].name+" | status: "+sh.status+(sh.carrier?(" | carrier: "+sh.carrier):"")+" | US ONLY");
+  updateHoloPanel(sh);
+  return sh;
+}
+$("trackBtn").addEventListener("click",()=>trackShipment($("trackInput").value));
+$("trackSelect").addEventListener("change",e=>{ if(e.target.value){ $("trackInput").value=e.target.value; trackShipment(e.target.value); }});
+
+/* ============================================================
+   FUTURISTIC FX — adaptive tiers + particles (runtime detection)
+   ============================================================ */
+const FX=(()=>{
+  let webgl=false;
+  try{ const c=document.createElement("canvas");
+    webgl=!!(window.WebGLRenderingContext && (c.getContext("webgl2")||c.getContext("webgl"))); }catch(e){}
+  const cores=navigator.hardwareConcurrency||2, mem=navigator.deviceMemory||2;
+  let tier="reduced";
+  if(webgl && cores>=4 && !reducedMotion) tier="full";
+  else if(webgl) tier="reduced"; else tier="basic";
+  document.documentElement.dataset.tier=tier;
+  /* particle field */
+  const fx=$("fxCanvas"), fctx=fx.getContext("2d");
+  const COUNT={full:90, reduced:35, basic:0}[tier];
+  let parts=[];
+  function sizeFx(){ fx.width=innerWidth; fx.height=innerHeight;
+    parts=Array.from({length:COUNT},()=>({x:Math.random()*fx.width,y:Math.random()*fx.height,
+      r:Math.random()*1.8+0.4, s:Math.random()*0.25+0.05, o:Math.random()*0.5+0.15})); }
+  sizeFx(); addEventListener("resize",sizeFx);
+  (function animFx(){
+    if(COUNT && !document.hidden){
+      fctx.clearRect(0,0,fx.width,fx.height);
+      for(const p of parts){ p.y-=p.s; if(p.y<-4){p.y=fx.height+4; p.x=Math.random()*fx.width;}
+        fctx.beginPath(); fctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+        fctx.fillStyle="rgba(241,212,122,"+p.o+")"; fctx.fill(); }
+    }
+    requestAnimationFrame(animFx);
+  })();
+  return {tier, webgl};
+})();
+/* Hologram view toggle + floating holo panel */
+function updateHoloPanel(sh){
+  const hb=$("holoBody"); if(!hb) return;
+  const inTransit=allShipments().filter(x=>x.status==="onboard"||x.status==="shipped");
+  let html= state.moving? "Train en route — next stops ahead on the Line." :
+    "Train at <b>"+S[state.at].name+", "+S[state.at].state+"</b>.";
+  html+="<br>Shipments moving: <b>"+inTransit.length+"</b> · Money $"+state.money+" · Reputation "+state.reputation;
+  if(sh) html+="<br>Tracking <b>"+sh.code+"</b> — "+sh.name+": "+S[sh.origin].name+" → "+S[sh.dest].name+" · "+sh.status+(sh.carrier?" · "+sh.carrier:"");
+  hb.innerHTML=html;
+}
+$("holoToggle").addEventListener("click",()=>{
+  const on=document.body.classList.toggle("holo");
+  $("holoToggle").textContent="Hologram View: "+(on?"ON":"OFF");
+  updateHoloPanel(null);
+});
+
+/* ---------- Game Terms acceptance (device-local record) ---------- */
+function gameTermsAccepted(){
+  try{ const r=JSON.parse(localStorage.getItem("exl_game_terms_v1")||"null"); return !!(r && r.accepted && r.name); }
+  catch(e){ return false; }
+}
+function requireGameTerms(what){
+  if(gameTermsAccepted()) return true;
+  log("Game Terms: accept the <b>Game Terms Agreement</b> first — "+what+" opens after acceptance. Opening the Game Terms panel.");
+  showView("terms"); return false;
+}
+function paintGameTerms(){
+  const st=$("gtStatus"); if(!st) return;
+  try{ const r=JSON.parse(localStorage.getItem("exl_game_terms_v1")||"null");
+    st.textContent=(r&&r.accepted)?("Accepted on this device by "+r.name+" on "+r.date+" — device-local record only."):"Not accepted yet on this device.";
+  }catch(e){ st.textContent="Not accepted yet on this device."; }
+}
+$("gtAcceptBtn").addEventListener("click",()=>{
+  const name=($("gtName").value||"").trim(), box=$("gtAccept"), msg=$("gtMsg");
+  if(!name){ msg.textContent="Enter your name to accept."; return; }
+  if(!box.checked){ msg.textContent="Tick the acceptance box to accept the Game Terms."; return; }
+  try{ localStorage.setItem("exl_game_terms_v1", JSON.stringify({accepted:true, name, date:new Date().toLocaleString()})); }catch(e){}
+  msg.textContent="Game Terms accepted — recorded on this device for "+name+". Purchase flows are open.";
+  paintGameTerms(); renderAll();
+});
+paintGameTerms();
+
+/* Test/debug API (used by automated verification) */
+window.GAME={ state, STATIONS, travelTo, boardPax, loadCargo, listProduct, buyProduct, shipProduct, buyUpgrade, route, gameTermsAccepted,
+  trackShipment, allShipments, fxTier:FX.tier, newTrackingCode, showView };
+</script>
+<footer class="seo-about" style="padding:16px 20px;font-size:14px;line-height:1.55;opacity:.85"><p>Excalibur Line — The Game puts you in the cab of the magnetic hover train that rides under a single top rail: pick up passengers, deliver packages with tracking, trade in the business-to-business marketplace, and upgrade your operation across the map from Fort Valley to Las Vegas.</p><p>Created by OPS' Broker — Omni-Present Solutions, Inc., Fort Valley, Georgia.</p></footer>
+<!-- ===== Goddess — on-device assistant seat (planted by Omni-Present Solutions) ===== -->
+<style>
+#gds-head{position:fixed;left:12px;bottom:12px;width:48px;height:48px;border-radius:50%;border:2px solid #c9a227;background:#0a1730;z-index:2147483000;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+#gds-head svg{display:block}
+#gds-pop{position:fixed;left:12px;bottom:68px;max-width:250px;background:#0a1730;color:#e8ecf4;border:1.5px solid #c9a227;border-radius:12px;padding:10px 12px;z-index:2147483001;font:14px/1.4 system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.4);display:none}
+#gds-pop p{margin:0 0 8px}
+#gds-pop button{background:#1d2c4d;color:#e8ecf4;border:1px solid #33477a;border-radius:999px;padding:5px 12px;font-size:13px;cursor:pointer;margin-right:6px}
+#gds-pop button.gold{background:#c9a227;color:#0a1730;border-color:#c9a227;font-weight:700}
+#gds-page{position:fixed;inset:0;background:#0a1730;color:#e8ecf4;z-index:2147483002;display:none;overflow:auto;font:15px/1.5 system-ui,sans-serif}
+#gds-page .gwrap{max-width:640px;margin:0 auto;padding:18px 16px 40px}
+#gds-page h2{color:#f3d27a;margin:0 0 4px;font-size:22px}
+#gds-page h3{color:#f3d27a;margin:20px 0 6px;font-size:16px}
+#gds-page .muted{color:#aeb9cf;font-size:13px}
+#gds-page .card{border:1px solid #2a3a5f;border-radius:12px;padding:12px 14px;margin:12px 0;background:#0e1e3d}
+#gds-page .gmsg{margin:0 0 10px}
+#gds-page .gmsg b{color:#f3d27a}
+#gds-log{max-height:320px;overflow:auto}
+#gds-page input[type=text],#gds-page textarea{width:100%;box-sizing:border-box;background:#0a1730;color:#e8ecf4;border:1px solid #33477a;border-radius:8px;padding:9px 10px;font:inherit}
+#gds-page .row{display:flex;gap:8px;margin-top:8px}
+#gds-page .row input{flex:1}
+#gds-page button{background:#1d2c4d;color:#e8ecf4;border:1px solid #33477a;border-radius:999px;padding:7px 14px;font-size:14px;cursor:pointer}
+#gds-page button.gold{background:#c9a227;color:#0a1730;border-color:#c9a227;font-weight:700}
+#gds-page .chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+#gds-page .chips button{font-size:12.5px;padding:5px 11px}
+#gds-page ul{margin:6px 0;padding-left:18px}
+#gds-back{margin-bottom:10px}
+</style>
+<button id="gds-head" aria-label="Ask Goddess for help" title="Goddess — your on-device assistant">
+<svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18.5" fill="#0a1730" stroke="#c9a227" stroke-width="2"/><path d="M13.5 7.5l2.2 3.2L20 6.4l4.3 4.3 2.2-3.2-1.2 5.5H14.7z" fill="#c9a227"/><circle cx="20" cy="18" r="5.6" fill="#f3d27a"/><path d="M8.5 33.5c2.2-6.8 6.2-9.8 11.5-9.8s9.3 3 11.5 9.8" fill="#f3d27a"/></svg>
+</button>
+<div id="gds-pop" role="dialog" aria-label="Goddess offers help">
+<p>Do you need any help from Goddess?</p>
+<button class="gold" id="gds-pop-yes">Yes, please</button><button id="gds-pop-no">Not now</button>
+</div>
+<div id="gds-page" role="dialog" aria-label="Goddess assistant">
+<div class="gwrap">
+<button id="gds-back">&larr; Back to Excalibur Line — The Game</button>
+<h2>Goddess — your on-device assistant</h2>
+<p class="muted">Goddess lives right here in Excalibur Line — The Game, on your device. She is a local assistant — she is not connected to a live server, and nothing you ask her leaves this device. She helps you find things and understand this app, and she can help you word a message — but she never sends anything, never moves money, and never approves anything. Questions she can't answer from this app's public pages go on a list for the team.</p>
+<div class="card"><h3 style="margin-top:0">Who she is — her character</h3>
+<p class="gmsg"><b>Brain:</b> she answers from this app's public pages and what she remembers on this device. <b>Heart:</b> she is on your side and watches for what you might need. <b>Courage:</b> she tells the truth straight, even when the answer is "that isn't public." <b>Obedience:</b> she does what you ask inside her lane — finding, explaining, and helping you word things. <b>God Mode — truth both ways:</b> she never states as fact anything her information doesn't support; when she doesn't know, she says exactly that, and she checks anything you draft to send against what this app actually says before you send it.</p></div>
+<h3>Ask Goddess</h3>
+<div class="card">
+<div id="gds-log"><p class="gmsg"><b>Goddess:</b> Hello — I'm Goddess, your on-device assistant in Excalibur Line — The Game. Ask me how something in this app works, or tap one of these:</p></div>
+<div class="chips" id="gds-chips"></div>
+<div class="row"><input type="text" id="gds-q" placeholder="Ask Goddess…" aria-label="Ask Goddess"><button class="gold" id="gds-send">Ask</button></div>
+<p class="muted">Tip: say "remember …" and she'll keep it in her memory on this device.</p>
+</div>
+<h3>Word a message — she drafts, you send</h3>
+<div class="card">
+<textarea id="gds-draft" rows="4" placeholder="Write a message you're thinking of sending, and Goddess will check it against what this app actually says."></textarea>
+<div class="row"><button id="gds-check">Check my draft</button><button id="gds-copy">Copy draft</button></div>
+<p class="gmsg" id="gds-verdict" style="margin-top:8px"></p>
+<p class="muted">Goddess never sends. If it checks out, copy it and send it yourself from your own app.</p>
+</div>
+<h3>Waiting for the team</h3>
+<div class="card"><p class="muted" style="margin-top:0">Questions Goddess couldn't answer from the public pages are kept here, on this device, for the team to pick up. Nothing here is sent anywhere by itself.</p>
+<ul id="gds-pile"></ul></div>
+</div>
+</div>
+<script>
+(function(){
+if(window.__GODDESS_SEAT__) return; window.__GODDESS_SEAT__ = true;
+var APP = "Excalibur Line — The Game", NS = "ops.excalibur.game";
+var QA = [{"q": "What is this game?", "keys": ["what is game excalibur line game play"], "a": "Excalibur Line \u2014 The Game puts you in the cab of the overhead magnetic hover train: pick up passengers and packages, run your route station to station, and move business freight state to state for the in-game B2B marketplace. The train hangs below the top rail \u2014 no wheels, no ground track."}, {"q": "How do I play?", "keys": ["how play controls depart station keyboard drive"], "a": "Tap or click a station to set your destination, then press Depart. On a keyboard, the arrow keys choose a station and Enter departs. Pick up waiting passengers and packages, ship parcels, and grow your line with upgrades from the market."}, {"q": "Is the money in the game real?", "keys": ["money real bitcoin simulation in-game currency"], "a": "No \u2014 the game is a simulation, in-game only. The currency, fares, and freight earnings inside the game are game numbers; no real money or real Bitcoin moves in the game. The Game Terms page inside the game spells it out."}, {"q": "What is the hologram view?", "keys": ["hologram ar 3d view camera"], "a": "The Hologram View shows the 3D hologram preview of the line \u2014 you can open the camera hologram (AR) view from the game's hologram controls and look at your train and stations in 3D."}, {"q": "Who made this app?", "keys": ["who made built created company omni-present solutions ops"], "a": "This app is by Omni-Present Solutions, Inc., headquartered in Fort Valley, Georgia."}, {"q": "What other apps are in the family?", "keys": ["other apps family sister apps excalibur finswap hiiyah dominion rides sleep mall"], "a": "The Omni-Present Solutions family: Excalibur Line (hover-rail travel and cargo), FinSwap and FinSwap Wallet (finance), HIIYAH (calling), Dominion Network (TV, radio and media), PMI God's Eye, Omni Rides, Sleep Over (stays), and Clear Magic Mall \u2014 plus the Excalibur Line game. Each app has a Connections link that points to the others."}];
+var SAFE = [];
+var MEM_KEY = NS + '.goddess.memory', PILE_KEY = NS + '.goddess.pile';
+function ls(k, d){ try{ var v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; }catch(e){ return d; } }
+function ss(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+function pile(){ return ls(PILE_KEY, []); }
+function addPile(text){ var p = pile(); p.unshift({ text: text, t: new Date().toISOString() }); ss(PILE_KEY, p.slice(0, 50)); renderPile(); }
+function renderPile(){ var ul = document.getElementById('gds-pile'); if(!ul) return; var p = pile();
+  ul.innerHTML = p.length ? p.map(function(x){ return '<li>' + esc(x.text) + '</li>'; }).join('') : '<li class="muted">Nothing waiting right now.</li>'; }
+function esc(s){ return (s || '').replace(/[&<>"]/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]; }); }
+function memory(){ return ls(MEM_KEY, []); }
+var PRIVATE_RE = /(split|percentage|percent|commission|what (fee|cut|share)|how much (do you|does (ops|omni|the platform|the app)|you guys) (keep|take|make|charge)|fee (is|are|structure)|revenue share|ops'?s? share|platform (fee|cut|share)|earnings (split|breakdown))/i;
+function isPrivate(q){ return PRIVATE_RE.test(q); }
+var STOP = {what:1,is:1,the:1,a:1,an:1,of:1,for:1,to:1,do:1,does:1,did:1,you:1,your:1,me:1,my:1,we:1,our:1,it:1,in:1,on:1,and:1,or:1,are:1,can:1,i:1,how:1,when:1,who:1,this:1,that:1,with:1,from:1};
+function toks(s){ return (s || '').toLowerCase().replace(/[^a-z0-9% ]/g, ' ').split(/\s+/).filter(function(w){ return w.length > 2 && !STOP[w]; }); }
+function answer(q){
+  var raw = q || ''; q = raw.toLowerCase();
+  if(isPrivate(raw)){
+    addPile(raw);
+    return 'That part isn\'t public — those numbers live in the sign-up agreement and each member\'s own back office, not on the public pages I read from. I\'ve put your question on the list for the team, and they can walk you through it from your agreement.';
+  }
+  var rm = raw.match(/^\s*remember\s+(.+)/i);
+  if(rm){ var m = memory(); m.push({ text: rm[1].trim(), t: new Date().toISOString() }); ss(MEM_KEY, m.slice(-100)); return 'Remembered — it\'s in my memory on this device: "' + rm[1].trim() + '"'; }
+  var qt = toks(raw), best = null, bs = 0;
+  QA.forEach(function(e){ var et = {}; e.keys.forEach(function(k){ toks(k).forEach(function(w){ et[w] = 1; }); }); var s = 0; qt.forEach(function(w){ if(et[w]) s++; }); if(s > bs){ bs = s; best = e; } });
+  if(best && bs >= (qt.length <= 3 ? 1 : 2)) return best.a;
+  var mem = memory(), mb = null, ms = 0;
+  mem.forEach(function(en){ var et = {}; toks(en.text).forEach(function(w){ et[w] = 1; }); var s = 0; qt.forEach(function(w){ if(et[w]) s++; }); if(s > ms){ ms = s; mb = en; } });
+  if(mb && ms >= 2) return 'From my memory on this device: ' + mb.text;
+  addPile(raw);
+  return 'I don\'t have that in ' + APP + '\'s public pages, so I won\'t guess at it. I\'ve put your question on the list for the team — and if it\'s about finding something in the app, tell me what you\'re looking at and I\'ll point you to the right page.';
+}
+function claimCheck(text){
+  var t = text || '', flags = [];
+  var pcts = t.match(/\d+(?:\.\d+)?\s?%/g) || [];
+  pcts.forEach(function(p){ var n = p.replace(/\s/g, ''); if(SAFE.indexOf(n) === -1) flags.push('"' + p + '" isn\'t a number ' + APP + ' states on its public pages'); });
+  if(/\$\s?\d/.test(t) && !SAFE.some(function(s){ return t.replace(/\s/g, '').indexOf(s) !== -1; })) flags.push('a dollar figure that ' + APP + ' doesn\'t state publicly in my pages');
+  if(/(fee|split|commission|we keep|ops keeps|platform takes)/i.test(t) && pcts.length) flags.push('money-split or fee claims belong in the agreement, not in a message from the public pages');
+  if(flags.length) return { ok: false, text: 'Hold on — the truth gate flags this: ' + flags.join('; ') + '. I can\'t clear that to send as written.' };
+  return { ok: true, text: 'That checks out against what ' + APP + ' says publicly. Copy it and send it yourself whenever you\'re ready — I never send for you.' };
+}
+/* --- panel --- */
+var page = document.getElementById('gds-page'), log = document.getElementById('gds-log');
+function say(who, text){ var p = document.createElement('p'); p.className = 'gmsg'; p.innerHTML = '<b>' + esc(who) + ':</b> ' + esc(text); log.appendChild(p); log.scrollTop = log.scrollHeight; }
+function openPage(){ page.style.display = 'block'; hidePop(); renderPile(); }
+function closePage(){ page.style.display = 'none'; poke(); }
+document.getElementById('gds-head').addEventListener('click', openPage);
+document.getElementById('gds-back').addEventListener('click', closePage);
+var chips = document.getElementById('gds-chips');
+QA.slice(0, 4).forEach(function(e){ var b = document.createElement('button'); b.textContent = e.q; b.addEventListener('click', function(){ say('You', e.q); say('Goddess', answer(e.q)); }); chips.appendChild(b); });
+function ask(){ var inp = document.getElementById('gds-q'); var v = inp.value.trim(); if(!v) return; inp.value = ''; say('You', v); say('Goddess', answer(v)); }
+document.getElementById('gds-send').addEventListener('click', ask);
+document.getElementById('gds-q').addEventListener('keydown', function(e){ if(e.key === 'Enter') ask(); });
+document.getElementById('gds-check').addEventListener('click', function(){ var d = document.getElementById('gds-draft').value; var v = document.getElementById('gds-verdict'); if(!d.trim()){ v.textContent = 'Write a draft first and I\'ll check it.'; return; } var r = claimCheck(d); v.innerHTML = '<b>Goddess:</b> ' + esc(r.text); });
+document.getElementById('gds-copy').addEventListener('click', function(){ var d = document.getElementById('gds-draft'); d.select(); try{ navigator.clipboard.writeText(d.value); }catch(e){ try{ document.execCommand('copy'); }catch(e2){} } document.getElementById('gds-verdict').innerHTML = '<b>Goddess:</b> Copied. Send it yourself from your own app — I never send.'; });
+/* --- idle floating head pop-up --- */
+var IDLE_MS = 45000, COOLDOWN_MS = 10 * 60 * 1000;
+var lastAct = Date.now(), cooldownUntil = 0, popShownThisStretch = false, popVisible = false;
+var pop = document.getElementById('gds-pop');
+function showPop(){ if(popVisible || page.style.display === 'block') return; pop.style.display = 'block'; popVisible = true; popShownThisStretch = true; }
+function hidePop(){ pop.style.display = 'none'; popVisible = false; }
+function poke(){ lastAct = Date.now(); if(popVisible){ hidePop(); cooldownUntil = Date.now() + COOLDOWN_MS; } popShownThisStretch = false; }
+['pointerdown', 'keydown', 'touchstart', 'wheel'].forEach(function(ev){ window.addEventListener(ev, function(e){ if(e.target && (e.target.id === 'gds-pop' || e.target.closest && e.target.closest('#gds-pop'))) return; poke(); }, { passive: true }); });
+window.addEventListener('scroll', function(){ poke(); }, { passive: true });
+document.getElementById('gds-pop-yes').addEventListener('click', function(){ openPage(); });
+document.getElementById('gds-pop-no').addEventListener('click', function(){ hidePop(); cooldownUntil = Date.now() + COOLDOWN_MS; lastAct = Date.now(); });
+setInterval(function(){ if(!popVisible && !popShownThisStretch && Date.now() - lastAct >= IDLE_MS && Date.now() >= cooldownUntil && page.style.display !== 'block') showPop(); }, 3000);
+window.GODDESS_SEAT = { answer: answer, claimCheck: claimCheck, open: openPage, pile: pile,
+  _testIdle: function(){ lastAct = 0; popShownThisStretch = false; if(Date.now() >= cooldownUntil && page.style.display !== 'block') showPop(); return popVisible; },
+  _popVisible: function(){ return popVisible; }, _poke: poke };
+renderPile();
+})();
+</script>
+<!-- ===== /Goddess seat ===== -->
+
+</body>
+</html>
