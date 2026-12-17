@@ -564,6 +564,8 @@ function draw(){
     ctx.beginPath(); ctx.moveTo(S[a].x,S[a].y-14); ctx.lineTo(S[b].x,S[b].y-14); ctx.stroke();
   }
   /* stations */
+  const placed=[];
+  for(const s of STATIONS){ const w0=state.waiting[s.id]; const b0=((w0.pax.length? "P"+w0.pax.length:"")+(w0.pkg.length? " K"+w0.pkg.length:"")).trim(); if(b0){ ctx.font="11px system-ui,sans-serif"; const bw=ctx.measureText(b0).width; placed.push({x:s.x-bw/2-2,y:s.y-34,w:bw+4,h:14}); } }
   for(const s of STATIONS){
     const sel = s.id===state.selectedDest, here = s.id===state.at;
     ctx.beginPath(); ctx.arc(s.x,s.y, here?9:7, 0, Math.PI*2);
@@ -571,7 +573,9 @@ function draw(){
     ctx.strokeStyle="#0b1020"; ctx.lineWidth=2; ctx.stroke();
     ctx.font=(here?"bold 14px":"12px")+" system-ui,sans-serif";
     ctx.fillStyle= here? "#f1d47a":"#c7d2f2"; ctx.textAlign="center";
-    ctx.fillText(s.name+", "+s.state, s.x, s.y+26);
+    const lbl=s.name+", "+s.state; const tw=ctx.measureText(lbl).width; const offs=[26,44,62,80,-42,-58]; let ly=s.y+26;
+    for(const o of offs){ const rect={x:s.x-tw/2-3,y:s.y+o-(here?14:11),w:tw+6,h:here?18:15}; if(!placed.some(q=>rect.x<q.x+q.w&&rect.x+rect.w>q.x&&rect.y<q.y+q.h&&rect.y+rect.h>q.y)){ ly=s.y+o; placed.push(rect); break; } }
+    ctx.fillText(lbl, s.x, ly);
     const w=state.waiting[s.id];
     const badges=(w.pax.length? "P"+w.pax.length:"")+(w.pkg.length? " K"+w.pkg.length:"");
     if(badges){ ctx.font="11px system-ui,sans-serif"; ctx.fillStyle="#9fe8ab"; ctx.fillText(badges.trim(), s.x, s.y-24); }
@@ -1095,5 +1099,6 @@ renderPile();
 </script>
 <!-- ===== /Goddess seat ===== -->
 
+<script id="ex-gamepad">(function(){var prev={};var map={0:"Enter",1:"Escape",12:"ArrowUp",13:"ArrowDown",14:"ArrowLeft",15:"ArrowRight"};function fire(k){var t=document.activeElement;if(k==="Enter"&&t&&t.tagName==="BUTTON"){t.click();return;}document.dispatchEvent(new KeyboardEvent("keydown",{key:k,bubbles:true}));}function poll(){var pads=navigator.getGamepads?navigator.getGamepads():[];for(var i=0;i<pads.length;i++){var gp=pads[i];if(!gp)continue;Object.keys(map).forEach(function(b){var k=i+":"+b;var now=!!(gp.buttons[+b]&&gp.buttons[+b].pressed);if(now&&!prev[k])fire(map[b]);prev[k]=now;});}requestAnimationFrame(poll);}requestAnimationFrame(poll);})();</script>
 </body>
 </html>
